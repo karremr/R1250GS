@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BMW R1250GS Companion</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bmw-blue: #0076CE;
+    --bmw-blue-dark: #005FA8;
+    --bmw-blue-light: #2196F3;
+    --bmw-silver: #B8BCC0;
+    --bmw-white: #EEEFF0;
+    --bmw-black: #1A1A1A;
+    --bmw-gold: #D4A017;
+    --card-dark: #252530;
+    --surface-dark: #1E1E28;
+    --border: #303040;
+  }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bmw-black);
+    color: var(--bmw-white);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* APP BAR */
+  .appbar {
+    background: var(--bmw-black);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(0,118,206,0.25);
+    flex-shrink: 0;
+    position: relative;
+  }
+  .appbar-logo {
+    width: 32px; height: 32px;
+    background: var(--bmw-blue);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff; letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .appbar-title {
+    font-size: 19px; font-weight: 700; letter-spacing: 1px; flex: 1;
+  }
+  .appbar-btn {
+    background: none; border: none; color: var(--bmw-silver);
+    cursor: pointer; padding: 6px; border-radius: 8px; font-size: 18px;
+  }
+  .appbar-btn:hover { background: rgba(255,255,255,0.08); }
+
+  /* SCREENS */
+  .screen { display: none; flex: 1; overflow-y: auto; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    display: flex;
+    background: var(--card-dark);
+    border-top: 1px solid rgba(0,118,206,0.3);
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: 8px 4px 10px;
+    cursor: pointer; border: none; background: none; color: var(--bmw-silver);
+    font-size: 10px; gap: 3px; transition: color 0.2s;
+  }
+  .nav-item.active { color: var(--bmw-blue); }
+  .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
+
+  /* ===== CHAT ===== */
+  #screen-chat { display: none; }
+  #screen-chat.active { display: flex; flex-direction: column; }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .welcome {
+    margin: 16px 4px;
+  }
+  .welcome-card {
+    background: linear-gradient(135deg, rgba(0,95,168,0.8), var(--card-dark));
+    border: 1px solid rgba(0,118,206,0.5);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .welcome-card h2 { font-size: 24px; letter-spacing: 2px; color: #fff; }
+  .welcome-card p { color: var(--bmw-blue); font-size: 12px; letter-spacing: 1.5px; margin: 4px 0 10px; }
+  .welcome-card small { color: rgba(238,239,240,0.75); font-size: 13px; line-height: 1.6; }
+  .quick-title { color: var(--bmw-silver); font-size: 12px; margin-bottom: 8px; padding-left: 2px; }
+  .quick-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: var(--surface-dark);
+    border: 1px solid rgba(0,118,206,0.4);
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--bmw-white);
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .chip:hover { border-color: var(--bmw-blue); background: rgba(0,118,206,0.1); }
+
+  .msg { display: flex; align-items: flex-start; gap: 8px; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+  }
+  .msg.user .msg-avatar { background: var(--bmw-blue-dark); }
+  .msg.assistant .msg-avatar { background: var(--bmw-blue); color: #fff; }
+  .msg-bubble {
+    max-width: 78%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .msg.user .msg-bubble {
+    background: rgba(0,118,206,0.85);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.assistant .msg-bubble {
+    background: var(--card-dark);
+    color: var(--bmw-white);
+    border: 1px solid #304060;
+    border-bottom-left-radius: 4px;
+  }
+  /* Markdown styles in bubbles */
+  .msg-bubble h1, .msg-bubble h2, .msg-bubble h3 { color: var(--bmw-blue-light); margin: 8px 0 4px; }
+  .msg-bubble h1 { font-size: 16px; }
+  .msg-bubble h2 { font-size: 14px; }
+  .msg-bubble h3 { font-size: 13px; color: var(--bmw-silver); }
+  .msg-bubble ul, .msg-bubble ol { padding-left: 18px; }
+  .msg-bubble li { margin: 3px 0; }
+  .msg-bubble strong { color: #fff; }
+  .msg-bubble code {
+    background: #1A1A2E; color: var(--bmw-gold);
+    padding: 1px 5px; border-radius: 4px; font-size: 12px;
+  }
+  .msg-bubble blockquote {
+    border-left: 3px solid var(--bmw-blue);
+    padding-left: 10px;
+    margin: 6px 0;
+    color: rgba(238,239,240,0.8);
+  }
+  .msg-bubble p { margin: 4px 0; }
+  .msg-bubble p:first-child { margin-top: 0; }
+  .msg-bubble p:last-child { margin-bottom: 0; }
+
+  .typing {
+    display: flex; gap: 4px; align-items: center; padding: 4px 0;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--bmw-blue);
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.15s; }
+  .dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce {
+    0%, 60%, 100% { opacity: 0.4; transform: scale(1); }
+    30% { opacity: 1; transform: scale(1.2); }
+  }
+
+  .chat-input-bar {
+    padding: 8px 12px 14px;
+    background: var(--card-dark);
+    border-top: 1px solid rgba(0,118,206,0.3);
+    display: flex; gap: 8px; align-items: flex-end;
+    flex-shrink: 0;
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--surface-dark);
+    border: 1px solid #404050;
+    border-radius: 12px;
+    color: var(--bmw-white);
+    padding: 10px 14px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: none;
+    min-height: 42px;
+    max-height: 120px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-input:focus { border-color: var(--bmw-blue); }
+  .chat-input::placeholder { color: rgba(184,188,192,0.5); }
+  .send-btn {
+    background: var(--bmw-blue);
+    border: none;
+    border-radius: 12px;
+    width: 46px; height: 42px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: var(--bmw-blue-dark); }
+  .send-btn:active { transform: scale(0.96); }
+  .send-btn:disabled { background: var(--bmw-blue-dark); opacity: 0.6; cursor: not-allowed; }
+  .send-btn svg { fill: #fff; width: 20px; height: 20px; }
+
+  /* ===== TORQUE ===== */
+  #screen-torque { padding: 0; }
+  .search-bar { padding: 12px 16px 8px; flex-shrink: 0; }
+  .search-input {
+    width: 100%;
+    background: var(--surface-dark);
+    border: 1px solid #404050;
+    border-radius: 12px;
+    color: var(--bmw-white);
+    padding: 10px 14px 10px 40px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%230076CE' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 12px center;
+  }
+  .search-input:focus { border-color: var(--bmw-blue); }
+  .search-input::placeholder { color: rgba(184,188,192,0.5); }
+  .torque-list { flex: 1; overflow-y: auto; padding: 4px 12px 20px; }
+
+  .category {
+    background: var(--card-dark);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .cat-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .cat-icon { font-size: 20px; }
+  .cat-name { font-weight: 700; font-size: 15px; flex: 1; }
+  .cat-count { color: rgba(184,188,192,0.6); font-size: 12px; }
+  .cat-chevron {
+    color: var(--bmw-silver); font-size: 18px;
+    transition: transform 0.2s;
+  }
+  .category.open .cat-chevron { transform: rotate(90deg); }
+  .cat-body { display: none; padding: 0 10px 10px; }
+  .category.open .cat-body { display: block; }
+
+  .spec-item {
+    background: var(--surface-dark);
+    border: 1px solid rgba(0,118,206,0.2);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .spec-info { flex: 1; }
+  .spec-name { font-weight: 600; font-size: 13px; color: #fff; }
+  .spec-desc { color: rgba(184,188,192,0.8); font-size: 11px; margin-top: 2px; }
+  .spec-note {
+    display: flex; gap: 4px; align-items: flex-start; margin-top: 6px;
+    color: rgba(212,160,23,0.9); font-size: 11px; font-style: italic;
+  }
+  .spec-note::before { content: 'ℹ'; flex-shrink: 0; }
+  .torque-badge {
+    background: rgba(0,118,206,0.2);
+    border: 1px solid rgba(0,118,206,0.6);
+    border-radius: 8px;
+    padding: 6px 12px;
+    text-align: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .torque-badge:hover { background: rgba(0,118,206,0.35); }
+  .torque-badge:active { background: rgba(0,118,206,0.5); }
+  .torque-val { color: var(--bmw-blue-light); font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .torque-hint { color: rgba(184,188,192,0.4); font-size: 9px; display: block; }
+
+  /* ===== MAINTENANCE ===== */
+  #screen-maintenance { padding: 0; flex-direction: column; }
+  .tabs {
+    display: flex; background: var(--card-dark);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .tab {
+    flex: 1; padding: 12px 8px; text-align: center;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    color: var(--bmw-silver); border-bottom: 2px solid transparent;
+    transition: color 0.2s;
+  }
+  .tab.active { color: var(--bmw-blue); border-bottom-color: var(--bmw-blue); }
+  .tab-panel { display: none; flex: 1; overflow-y: auto; padding: 12px; }
+  .tab-panel.active { display: block; }
+
+  .maint-section {
+    background: var(--card-dark);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .maint-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px; cursor: pointer;
+  }
+  .maint-body { display: none; padding: 0 10px 10px; }
+  .maint-section.open .maint-body { display: block; }
+  .maint-section.open .cat-chevron { transform: rotate(90deg); }
+
+  .maint-item {
+    background: var(--surface-dark);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 8px;
+  }
+  .maint-item.critical { border: 1px solid rgba(212,160,23,0.4); }
+  .maint-item:not(.critical) { border: 1px solid rgba(0,118,206,0.2); }
+  .maint-item-header { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .maint-title { font-weight: 600; font-size: 13px; color: #fff; flex: 1; }
+  .critical-badge {
+    background: rgba(212,160,23,0.2);
+    border: 1px solid rgba(212,160,23,0.6);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 10px;
+    color: var(--bmw-gold);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .maint-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .maint-chip {
+    display: flex; align-items: center; gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px; font-weight: 500;
+  }
+  .maint-chip.blue { background: rgba(0,118,206,0.15); border: 1px solid rgba(0,118,206,0.4); color: var(--bmw-blue); }
+  .maint-chip.light { background: rgba(33,150,243,0.15); border: 1px solid rgba(33,150,243,0.4); color: var(--bmw-blue-light); }
+  .maint-desc { color: rgba(238,239,240,0.8); font-size: 12px; line-height: 1.6; white-space: pre-line; }
+  .maint-fluid {
+    display: flex; gap: 6px; align-items: flex-start; margin-top: 6px;
+    font-size: 12px;
+  }
+  .maint-fluid-label { color: var(--bmw-blue-light); font-weight: 700; white-space: nowrap; }
+  .maint-fluid-val { color: rgba(238,239,240,0.85); }
+  .maint-qty-label { color: var(--bmw-gold); font-weight: 700; }
+
+  /* Specs table */
+  .specs-table { width: 100%; border-collapse: collapse; }
+  .specs-table tr:not(:last-child) td { border-bottom: 1px solid rgba(0,118,206,0.12); }
+  .specs-table td { padding: 10px 14px; font-size: 13px; vertical-align: top; }
+  .specs-table td:first-child { color: var(--bmw-silver); width: 45%; }
+  .specs-table td:last-child { color: #fff; font-weight: 500; }
+
+  /* ===== SETTINGS ===== */
+  #screen-settings { padding: 16px; }
+  .section-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+  .section-title::before {
+    content: ''; width: 3px; height: 18px;
+    background: var(--bmw-blue); border-radius: 2px;
+  }
+  .settings-card {
+    background: var(--card-dark);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .api-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  }
+  .api-icon { font-size: 18px; }
+  .api-title { font-weight: 700; font-size: 14px; color: #fff; flex: 1; }
+  .status-badge {
+    padding: 2px 8px; border-radius: 6px; font-size: 11px;
+  }
+  .status-badge.ok { background: rgba(0,200,100,0.15); border: 1px solid rgba(0,200,100,0.4); color: #00C864; }
+  .status-badge.empty { background: rgba(255,100,100,0.1); border: 1px solid rgba(255,100,100,0.3); color: #ff8080; display: none; }
+  .api-desc { color: rgba(184,188,192,0.8); font-size: 12px; line-height: 1.6; margin-bottom: 12px; }
+  .api-input-wrap { position: relative; margin-bottom: 12px; }
+  .api-input {
+    width: 100%;
+    background: var(--surface-dark);
+    border: 1px solid #404050;
+    border-radius: 10px;
+    color: #fff;
+    padding: 10px 44px 10px 14px;
+    font-size: 13px;
+    font-family: monospace;
+    outline: none;
+  }
+  .api-input:focus { border-color: var(--bmw-blue); }
+  .toggle-vis {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--bmw-silver); cursor: pointer; font-size: 16px;
+  }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-primary {
+    flex: 1; background: var(--bmw-blue); border: none; border-radius: 10px;
+    color: #fff; padding: 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .btn-primary:hover { background: var(--bmw-blue-dark); }
+  .btn-outline {
+    background: none;
+    border: 1px solid rgba(0,118,206,0.5);
+    border-radius: 10px;
+    color: var(--bmw-blue);
+    padding: 10px 16px;
+    font-size: 13px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-outline:hover { background: rgba(0,118,206,0.1); }
+  .info-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+  }
+  .info-row:not(:last-child) { border-bottom: 1px solid rgba(0,118,206,0.12); }
+  .info-emoji { font-size: 18px; }
+  .info-label { color: var(--bmw-silver); font-size: 13px; flex: 1; }
+  .info-val { color: #fff; font-size: 13px; font-weight: 500; }
+  .link-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 4px; cursor: pointer;
+    text-decoration: none; color: inherit;
+    border-bottom: 1px solid rgba(0,118,206,0.12);
+  }
+  .link-row:last-child { border-bottom: none; }
+  .link-row:hover { background: rgba(0,118,206,0.05); margin: 0 -4px; padding-left: 8px; border-radius: 8px; }
+  .link-icon { color: var(--bmw-blue); font-size: 20px; }
+  .link-title { font-size: 13px; color: #fff; }
+  .link-sub { font-size: 11px; color: rgba(184,188,192,0.6); }
+  .link-arrow { color: rgba(184,188,192,0.4); margin-left: auto; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--bmw-blue); color: #fff; padding: 10px 20px;
+    border-radius: 20px; font-size: 13px; opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,118,206,0.3); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- APP BAR -->
+<div class="appbar">
+  <div class="appbar-logo">GS</div>
+  <span class="appbar-title" id="appbar-title">R1250GS Assistent</span>
+  <button class="appbar-btn" id="clear-btn" title="Gesprek wissen" onclick="clearChat()">🗑</button>
+</div>
+
+<!-- CHAT SCREEN -->
+<div class="screen active" id="screen-chat">
+  <div class="chat-messages" id="chat-messages">
+    <div class="welcome" id="welcome">
+      <div class="welcome-card">
+        <h2>BMW R1250GS</h2>
+        <p>AI Monteur Assistent</p>
+        <small>Stel mij een vraag over uw R1250GS 2018. Ik help u met technische specificaties, onderhoud, diagnose en alles wat u moet weten.</small>
+      </div>
+      <div class="quick-title">Snelle vragen:</div>
+      <div class="quick-chips" id="quick-chips"></div>
+    </div>
+  </div>
+  <div class="chat-input-bar">
+    <textarea class="chat-input" id="chat-input" placeholder="Stel een vraag over uw R1250GS..." rows="1"></textarea>
+    <button class="send-btn" id="send-btn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- TORQUE SCREEN -->
+<div class="screen" id="screen-torque">
+  <div class="search-bar">
+    <input class="search-input" id="torque-search" placeholder="Zoeken (bijv. bougie, olie, rem...)" oninput="filterTorque(this.value)">
+  </div>
+  <div class="torque-list" id="torque-list"></div>
+</div>
+
+<!-- MAINTENANCE SCREEN -->
+<div class="screen" id="screen-maintenance">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('maintenance')">Onderhoudsschema</div>
+    <div class="tab" onclick="switchTab('specs')">Specificaties</div>
+  </div>
+  <div class="tab-panel active" id="tab-maintenance"></div>
+  <div class="tab-panel" id="tab-specs"></div>
+</div>
+
+<!-- SETTINGS SCREEN -->
+<div class="screen" id="screen-settings">
+  <div class="section-title">API Configuratie</div>
+  <div class="settings-card">
+    <div class="api-header">
+      <span class="api-icon">🔑</span>
+      <span class="api-title">Anthropic API-sleutel</span>
+      <span class="status-badge ok" id="api-status-ok">✓ Actief</span>
+    </div>
+    <div class="api-desc">
+      Voer uw Anthropic API-sleutel in om de AI-assistent te gebruiken.
+      U kunt een gratis sleutel aanmaken op console.anthropic.com.
+    </div>
+    <div class="api-input-wrap">
+      <input class="api-input" type="password" id="api-key-input" placeholder="sk-ant-api03-..." oninput="onApiInput()">
+      <button class="toggle-vis" onclick="toggleVis()">👁</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="saveApiKey()">💾 Opslaan</button>
+      <a href="https://console.anthropic.com/api-keys" target="_blank" class="btn-outline">↗ Aanmaken</a>
+    </div>
+  </div>
+
+  <div class="section-title">Over deze App</div>
+  <div class="settings-card">
+    <div class="info-row"><span class="info-emoji">🏍️</span><span class="info-label">Model</span><span class="info-val">BMW R1250GS MY2019</span></div>
+    <div class="info-row"><span class="info-emoji">🔖</span><span class="info-label">VIN</span><span class="info-val" style="font-family:monospace;font-size:12px">WB10J9106KZG95454</span></div>
+    <div class="info-row"><span class="info-emoji">🤖</span><span class="info-label">AI Model</span><span class="info-val">Claude Sonnet</span></div>
+    <div class="info-row"><span class="info-emoji">🌐</span><span class="info-label">Taal</span><span class="info-val">Nederlands</span></div>
+    <div class="info-row"><span class="info-emoji">📱</span><span class="info-label">Versie</span><span class="info-val">1.0.0</span></div>
+  </div>
+
+  <div class="section-title">Snelle toegang</div>
+  <div class="settings-card" style="padding: 4px 12px;">
+    <a href="https://console.anthropic.com" target="_blank" class="link-row">
+      <span class="link-icon">⚙</span>
+      <div><div class="link-title">Anthropic Console</div><div class="link-sub">API-sleutels beheren</div></div>
+      <span class="link-arrow">›</span>
+    </a>
+    <a href="https://www.gs-forum.eu" target="_blank" class="link-row">
+      <span class="link-icon">💬</span>
+      <div><div class="link-title">GS Forum</div><div class="link-sub">BMW GS Motorcycles Forum</div></div>
+      <span class="link-arrow">›</span>
+    </a>
+  </div>
+  <div style="text-align:center;color:rgba(184,188,192,0.35);font-size:11px;margin-top:16px">BMW R1250GS Companion • Claude AI</div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="navigate(0)">
+    <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+    Assistent
+  </button>
+  <button class="nav-item" onclick="navigate(1)">
+    <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
+    Aanhaalmom.
+  </button>
+  <button class="nav-item" onclick="navigate(2)">
+    <svg viewBox="0 0 24 24"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+    Onderhoud
+  </button>
+  <button class="nav-item" onclick="navigate(3)">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+    Instellingen
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const TORQUE_DATA = [
+  { name: 'Motor', icon: '🔩', specs: [
+    { c: 'Bougie', d: 'NGK LMAR8AI-10', t: '13 Nm', n: 'Aluminium cilinderkop — voorzichtig' },
+    { c: 'Olieplug', d: 'Olieaftapplug motor', t: '25 Nm', n: 'Gebruik nieuwe afdichting' },
+    { c: 'Oliefilter', d: 'Oliefilterdeksel', t: '25 Nm' },
+    { c: 'Olieplugdopje', d: 'Oliepeil-/vulschroefdeksel', t: '5 Nm' },
+    { c: 'Kleppendeksel', d: 'Kleppendeksel bouten', t: '10 Nm' },
+    { c: 'Sproeistukken', d: 'Inspuiterretentie', t: '5 Nm' },
+    { c: 'Koelvloeistof aftap', d: 'Koelwater aftapplug', t: '15 Nm', n: 'Gebruik nieuwe O-ring' },
+  ]},
+  { name: 'Wielen & Assen', icon: '⚙️', specs: [
+    { c: 'Voorwielmoer', d: 'Voorwiel asmoer', t: '60 Nm', n: 'Daarna 45° hoek aanzetten' },
+    { c: 'Achterwielmoer', d: 'Achterwiel asmoer', t: '140 Nm' },
+    { c: 'Remschijf voor', d: 'Voorremschijf bouten', t: '15 Nm', n: 'Gebruik Loctite 243' },
+    { c: 'Remschijf achter', d: 'Achterremschijf bouten', t: '25 Nm', n: 'Gebruik Loctite 243' },
+    { c: 'Spaakwiel spaken', d: 'Spaken (indien spaakwielen)', t: '4–6 Nm', n: 'Cross-patroon aandraaien' },
+  ]},
+  { name: 'Remmen', icon: '🛑', specs: [
+    { c: 'Remklauw voor', d: 'Voorremklauw bevestigingsbouten', t: '30 Nm' },
+    { c: 'Remklauw achter', d: 'Achterremklauw bevestigingsbouten', t: '25 Nm' },
+    { c: 'Remhendel pivot', d: 'Remhendel draaipunt', t: '6 Nm' },
+    { c: 'Hoofdremcilinder', d: 'Hoofdremcilinder bouten', t: '10 Nm' },
+    { c: 'Remleiding banjo', d: 'Banjo-bouten remleiding', t: '18 Nm', n: 'Gebruik nieuwe koperringen' },
+  ]},
+  { name: 'Vering & Stuur', icon: '🔧', specs: [
+    { c: 'Stuurkop', d: 'Stuurkop moer (Telelever)', t: '15 Nm', n: 'Controleer speling na monteren' },
+    { c: 'Voorvork klemmen', d: 'Voorvork klembouten kroonplaat', t: '15 Nm' },
+    { c: 'Stuurpen borgmoer', d: 'Stuurpen borgmoer', t: '60 Nm' },
+    { c: 'Achterdemper boven', d: 'Achterdemper bevestiging boven', t: '60 Nm' },
+    { c: 'Achterdemper onder', d: 'Achterdemper bevestiging onder', t: '60 Nm' },
+    { c: 'Paralever pivot', d: 'Paralever pivot borgmoer', t: '110 Nm', n: 'Gebruik nieuwe zelfborgende moer' },
+  ]},
+  { name: 'Aandrijving', icon: '⛓️', specs: [
+    { c: 'Cardanas behuizing', d: 'Cardanas behuizing bouten', t: '43 Nm' },
+    { c: 'Eindaandrijving aftap', d: 'Eindaandrijving aftapplug', t: '20 Nm', n: 'Gebruik nieuwe afdichting' },
+    { c: 'Rijwielarm pivot', d: 'Rijwielarm draaipuntbout', t: '120 Nm' },
+    { c: 'Voetsteunen', d: 'Voetsteunen bevestigingsbouten', t: '25 Nm' },
+  ]},
+  { name: 'Carrosserie', icon: '🏍️', specs: [
+    { c: 'Windscherm', d: 'Windscherm bouten', t: '3 Nm', n: 'Niet te strak — plastic!' },
+    { c: 'Kuip M5', d: 'Kuipdelen M5 bouten', t: '5 Nm' },
+    { c: 'Kuip M6', d: 'Kuipdelen M6 bouten', t: '8 Nm' },
+    { c: 'Zadel', d: 'Zadelslot/bevestiging', t: '10 Nm' },
+    { c: 'Zijkoffersteun', d: 'Zijkofferbeugel bouten', t: '25 Nm' },
+  ]},
+];
+
+const MAINTENANCE_DATA = [
+  { name: 'Motorolie', icon: '🛢️', items: [
+    { t: 'Motorolie vervangen', i: 'Elk jaar', km: '10.000 km', d: 'Motorolie en filter vervangen. Warm rijden voor afvoer.', fluid: 'BMW Motorrad 10W-40 of 5W-40 (API SN/CF)', qty: '3,5 liter (met filter)', crit: true },
+    { t: 'Olieniveau controleren', i: 'Wekelijks', d: 'Motor warm, rechtop op middenstandaard. Niveau tussen min en max.', crit: false },
+  ]},
+  { name: 'Koelsysteem', icon: '🌡️', items: [
+    { t: 'Koelvloeistof vervangen', i: 'Elke 3 jaar', d: 'Complete verversing koelsysteem. Systeem doorspoelen voor verversing.', fluid: 'BMW Koelvloeistof (ethyleenglycol)', qty: 'ca. 2,0 liter', crit: true },
+    { t: 'Koelvloeistof niveau', i: 'Elke 1.000 km', d: 'Niveau controleren bij koude motor. Reservoir tussen min en max.', crit: false },
+  ]},
+  { name: 'Luchtfilter', icon: '💨', items: [
+    { t: 'Luchtfilter vervangen', i: 'Elke 2 jaar', km: '20.000 km', d: 'Bij stofrijde omstandigheden eerder vervangen. Origineel BMW papierfilter aanbevolen.', crit: false },
+  ]},
+  { name: 'Bougies', icon: '⚡', items: [
+    { t: 'Bougies vervangen', i: 'Elke 2 jaar', km: '20.000 km', d: 'Type: NGK LMAR8AI-10 (iridium). Elektrodeafstand: 0,9 mm. Aanhaalmoment: 13 Nm.', crit: false },
+  ]},
+  { name: 'Remvloeistof', icon: '🛑', items: [
+    { t: 'Remvloeistof vervangen', i: 'Elke 2 jaar', d: 'Remvloeistof absorbeert vocht. Zowel voor- als achterrem verversen. Voorzichtig — bijtend voor lak!', fluid: 'DOT 4', crit: true },
+    { t: 'Remblokken controleren', i: '10.000 km', d: 'Minimale dikte: 1,5 mm. Controleer ook remschijven.', crit: true },
+  ]},
+  { name: 'Eindaandrijving', icon: '⛓️', items: [
+    { t: 'Eindaandrijving olie', i: '40.000 km', d: 'Olie in de eindaandrijving (cardan) vervangen.', fluid: 'SAE 90 Hypoid-olie', qty: 'ca. 200 ml', crit: false },
+  ]},
+  { name: 'Kleppen', icon: '🔩', items: [
+    { t: 'Kleppendinging controleren', i: 'Elke 2 jaar', km: '20.000 km', d: 'Meten bij koude motor.\nInspoel: 0,10–0,20 mm\nUitlaat: 0,15–0,25 mm', crit: false },
+  ]},
+  { name: 'Gasklep', icon: '🎮', items: [
+    { t: 'Gaskleppen synchroniseren', i: '10.000 km', d: 'Beide cilinders synchroniseren met vacuümmeter. Werkt het best warm.', crit: false },
+    { t: 'Gashendel speling', i: 'Elk jaar', d: 'Gashendel speling 2–3 mm bij stuur. Controleer kabel.', crit: false },
+  ]},
+  { name: 'Bandenspanning', icon: '⭕', items: [
+    { t: 'Bandenspanning voor', i: 'Wekelijks', d: 'Koude bandenspanning voorband:\nSolo: 2,3 bar\nMet bagage/passagier: 2,5 bar', crit: true },
+    { t: 'Bandenspanning achter', i: 'Wekelijks', d: 'Koude bandenspanning achterband:\nSolo: 2,5 bar\nMet bagage/passagier: 2,9 bar', crit: true },
+  ]},
+];
+
+const TECH_SPECS = [
+  ['Motor', 'BMW ShiftCam 2-cilinder boxer'],
+  ['Cilinderinhoud', '1.254 cc'],
+  ['Boring × Slag', '102,5 × 76 mm'],
+  ['Compressieverhouding', '12,5 : 1'],
+  ['Vermogen', '100 kW (136 pk) bij 7.750 rpm'],
+  ['Koppel', '143 Nm bij 6.250 rpm'],
+  ['Versnellingsbak', '6-traps handgeschakeld'],
+  ['Aandrijving', 'Cardan / Paralever'],
+  ['Voorste remschijf', '305 mm dubbelschijf'],
+  ['Achterste remschijf', '276 mm enkelvoudig'],
+  ['Voorband', '120/70 ZR19'],
+  ['Achterband', '170/60 ZR17'],
+  ['Wielbasis', '1.595 mm'],
+  ['Leeggewicht', '249 kg'],
+  ['Tankinhoud', '20 liter'],
+  ['Zithoogte laag/hoog', '850 / 870 mm'],
+  ['Brandstof', 'Benzine 95 oct (min) / 98 oct (aanbevolen)'],
+];
+
+const QUICK_QUESTIONS = [
+  'Welke olie gebruik ik?',
+  'Aanhaalmomenten olieplug?',
+  'Hoe synchroniseer ik de gaskleppen?',
+  'Wat zijn de bandspanningen?',
+  'Wanneer bougies vervangen?',
+  'Wat zijn de rijmodi?',
+  'Kleppendinging specificatie?',
+  'Hoe stel ik ESA in?',
+];
+
+// ===== STATE =====
+let currentScreen = 0;
+let messages = [];
+let apiKey = localStorage.getItem('bmw_api_key') || '';
+let isLoading = false;
+
+const SYSTEM_PROMPT = `Je bent een deskundige BMW R1250GS monteur en rijervaring expert.
+
+De motor van deze gebruiker:
+- Model: BMW R1250GS
+- Modeljaar: 2019 (MY2019, geleverd eind 2018)
+- VIN: WB10J9106KZG95454
+- Fabriek: Spandau, Berlijn
+- Serienummer: G95454
+
+Je beschikt over diepgaande kennis van: motor (ShiftCam boxermotor 1254cc, 136pk, 143Nm), alle aanhaalsmomenten, elektrische systemen (ESA, ASC, ABS, DTC, CAN-bus), onderhoud, vloeistofspecificaties, rijmodi en setup. Gebruik het VIN en modeljaar om zo specifiek mogelijke antwoorden te geven. Antwoord in het Nederlands. Wees specifiek met Nm-waarden en onderdeel-nummers. Gebruik opsommingen voor duidelijkheid.`;
+
+// ===== NAVIGATION =====
+const screens = ['screen-chat', 'screen-torque', 'screen-maintenance', 'screen-settings'];
+const titles = ['R1250GS Assistent', 'Aanhaalsmomenten', 'Onderhoud', 'Instellingen'];
+
+function navigate(idx) {
+  document.querySelectorAll('.screen').forEach((s, i) => {
+    s.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.nav-item').forEach((n, i) => {
+    n.classList.toggle('active', i === idx);
+  });
+  document.getElementById('appbar-title').textContent = titles[idx];
+  document.getElementById('clear-btn').style.display = idx === 0 ? '' : 'none';
+  currentScreen = idx;
+}
+
+// ===== CHAT =====
+function buildWelcome() {
+  const chips = document.getElementById('quick-chips');
+  chips.innerHTML = QUICK_QUESTIONS.map(q =>
+    `<div class="chip" onclick="sendQuick('${q.replace(/'/g, "\\'")}')">${q}</div>`
+  ).join('');
+}
+
+function sendQuick(q) {
+  document.getElementById('chat-input').value = q;
+  sendMessage();
+}
+
+function clearChat() {
+  messages = [];
+  const mc = document.getElementById('chat-messages');
+  mc.innerHTML = '';
+  // Re-add welcome
+  const w = document.createElement('div');
+  w.className = 'welcome';
+  w.id = 'welcome';
+  w.innerHTML = `<div class="welcome-card"><h2>BMW R1250GS</h2><p>AI Monteur Assistent</p><small>Stel mij een vraag over uw R1250GS 2018. Ik help u met technische specificaties, onderhoud, diagnose en alles wat u moet weten.</small></div><div class="quick-title">Snelle vragen:</div><div class="quick-chips" id="quick-chips"></div>`;
+  mc.appendChild(w);
+  buildWelcome();
+}
+
+function appendMsg(role, html) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  const mc = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const avatar = role === 'user'
+    ? `<div class="msg-avatar">👤</div>`
+    : `<div class="msg-avatar" style="color:#fff;font-size:10px;font-weight:700;">GS</div>`;
+  div.innerHTML = `${avatar}<div class="msg-bubble">${html}</div>`;
+  mc.appendChild(div);
+  mc.scrollTop = mc.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+  const mc = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'typing-indicator';
+  div.innerHTML = `<div class="msg-avatar" style="color:#fff;font-size:10px;font-weight:700;">GS</div>
+    <div class="msg-bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  mc.appendChild(div);
+  mc.scrollTop = mc.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+// Simple markdown-ish renderer
+function renderMd(text) {
+  return text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/^[-*] (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/^(?!<[hbul])(.+)$/gm, (m, c) => c.startsWith('<') ? m : `<p>${c}</p>`)
+    .replace(/<p><\/p>/g, '');
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (!apiKey) {
+    showToast('⚠ Stel eerst uw API-sleutel in bij Instellingen');
+    navigate(3);
+    return;
+  }
+
+  input.value = '';
+  input.style.height = '';
+  isLoading = true;
+  document.getElementById('send-btn').disabled = true;
+
+  appendMsg('user', text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+  messages.push({ role: 'user', content: text });
+
+  showTyping();
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 2048,
+        system: SYSTEM_PROMPT,
+        messages: messages,
+      }),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const reply = data.content[0].text;
+    messages.push({ role: 'assistant', content: reply });
+    removeTyping();
+    appendMsg('assistant', renderMd(reply));
+
+  } catch (e) {
+    removeTyping();
+    appendMsg('assistant', `<span style="color:#ff8080">❌ Fout: ${e.message}</span>`);
+  }
+
+  isLoading = false;
+  document.getElementById('send-btn').disabled = false;
+}
+
+// Enter to send
+document.getElementById('chat-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// Auto-resize textarea
+document.getElementById('chat-input').addEventListener('input', function() {
+  this.style.height = '';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+// ===== TORQUE =====
+function buildTorque(filter = '') {
+  const list = document.getElementById('torque-list');
+  const q = filter.toLowerCase();
+  list.innerHTML = TORQUE_DATA.map(cat => {
+    const specs = cat.specs.filter(s =>
+      !q || s.c.toLowerCase().includes(q) || s.d.toLowerCase().includes(q) || s.t.toLowerCase().includes(q)
+    );
+    if (!specs.length) return '';
+    return `
+      <div class="category${filter ? ' open' : ''}">
+        <div class="cat-header" onclick="toggleCat(this.parentElement)">
+          <span class="cat-icon">${cat.icon}</span>
+          <span class="cat-name">${cat.name}</span>
+          <span class="cat-count">${specs.length} specs</span>
+          <span class="cat-chevron">›</span>
+        </div>
+        <div class="cat-body">
+          ${specs.map(s => `
+            <div class="spec-item">
+              <div class="spec-info">
+                <div class="spec-name">${s.c}</div>
+                <div class="spec-desc">${s.d}</div>
+                ${s.n ? `<div class="spec-note">${s.n}</div>` : ''}
+              </div>
+              <div class="torque-badge" onclick="copyVal('${s.t}')">
+                <div class="torque-val">${s.t}</div>
+                <span class="torque-hint">tik = kopieer</span>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function filterTorque(v) { buildTorque(v); }
+function toggleCat(el) { el.classList.toggle('open'); }
+
+function copyVal(v) {
+  navigator.clipboard.writeText(v).catch(() => {});
+  showToast(`📋 ${v} gekopieerd`);
+}
+
+// ===== MAINTENANCE =====
+let activeTab = 'maintenance';
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0) === (tab === 'maintenance'));
+  });
+  document.querySelectorAll('.tab-panel').forEach((p, i) => {
+    p.classList.toggle('active', (i === 0) === (tab === 'maintenance'));
+  });
+}
+
+function buildMaintenance() {
+  const panel = document.getElementById('tab-maintenance');
+  panel.innerHTML = MAINTENANCE_DATA.map(sec => `
+    <div class="maint-section">
+      <div class="maint-header" onclick="toggleMaint(this.parentElement)">
+        <span class="cat-icon">${sec.icon}</span>
+        <span class="cat-name">${sec.name}</span>
+        <span class="cat-count">${sec.items.length} item${sec.items.length > 1 ? 's' : ''}</span>
+        <span class="cat-chevron">›</span>
+      </div>
+      <div class="maint-body">
+        ${sec.items.map(item => `
+          <div class="maint-item${item.crit ? ' critical' : ''}">
+            <div class="maint-item-header">
+              <div class="maint-title">${item.t}</div>
+              ${item.crit ? '<div class="critical-badge">⚠ Kritisch</div>' : ''}
+            </div>
+            <div class="maint-chips">
+              <div class="maint-chip blue">⏱ ${item.i}</div>
+              ${item.km ? `<div class="maint-chip light">🚀 ${item.km}</div>` : ''}
+            </div>
+            <div class="maint-desc">${item.d}</div>
+            ${item.fluid ? `<div class="maint-fluid"><span class="maint-fluid-label">💧 Vloeistof:</span><span class="maint-fluid-val">${item.fluid}</span></div>` : ''}
+            ${item.qty ? `<div class="maint-fluid"><span class="maint-qty-label">🔬 Hoeveelheid:</span><span class="maint-fluid-val"> ${item.qty}</span></div>` : ''}
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+
+  const specsPanel = document.getElementById('tab-specs');
+  specsPanel.innerHTML = `
+    <div style="font-weight:700;font-size:14px;letter-spacing:0.5px;margin-bottom:12px;display:flex;align-items:center;gap:10px">
+      <span style="width:3px;height:18px;background:var(--bmw-blue);border-radius:2px;display:inline-block"></span>
+      Technische Specificaties R1250GS 2018
+    </div>
+    <div class="settings-card" style="padding:4px">
+      <table class="specs-table">
+        ${TECH_SPECS.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+function toggleMaint(el) { el.classList.toggle('open'); }
+
+// ===== SETTINGS =====
+function loadApiKey() {
+  const input = document.getElementById('api-key-input');
+  input.value = apiKey;
+  document.getElementById('api-status-ok').style.display = apiKey ? '' : 'none';
+}
+
+function onApiInput() {
+  document.getElementById('api-status-ok').style.display = 'none';
+}
+
+function saveApiKey() {
+  apiKey = document.getElementById('api-key-input').value.trim();
+  localStorage.setItem('bmw_api_key', apiKey);
+  document.getElementById('api-status-ok').style.display = apiKey ? '' : 'none';
+  showToast(apiKey ? '✓ API-sleutel opgeslagen' : '⚠ Sleutel leeg');
+}
+
+function toggleVis() {
+  const i = document.getElementById('api-key-input');
+  i.type = i.type === 'password' ? 'text' : 'password';
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== INIT =====
+buildWelcome();
+buildTorque();
+buildMaintenance();
+loadApiKey();
+document.getElementById('clear-btn').style.display = '';
+</script>
+</body>
+</html>
